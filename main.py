@@ -9,6 +9,8 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import re
+from decimal import Decimal
 
 import config
 
@@ -38,8 +40,20 @@ def 정제(행들, 설정):
         try:
             값 = int(원값)
         except ValueError:
-            버림["숫자가 아님"] += 1
-            continue
+            일치 = re.fullmatch(
+                r"([01]\d|2[0-3]):([0-5]\d)~([01]\d|2[0-3]):([0-5]\d)",
+                원값.strip(),
+            )
+            if 일치 is None:
+                버림["숫자가 아님"] += 1
+                continue
+
+            시작_시, 시작_분, 종료_시, 종료_분 = map(int, 일치.groups())
+            시작 = 시작_시 * 60 + 시작_분
+            종료 = 종료_시 * 60 + 종료_분
+            if 종료 < 시작:
+                종료 += 24 * 60
+            값 = Decimal(종료 - 시작) / Decimal(60)
 
         if 값 < 0 or 값 > 설정["최댓값"]:
             버림["범위 밖"] += 1
